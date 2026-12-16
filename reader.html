@@ -1,0 +1,93 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>テンソル幾何入門 I — 試読版</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf9f5;color:#192e33;font:17px/2 "Noto Serif CJK JP","Yu Mincho",serif}
+header,small,button,summary,nav,aside,dialog,footer{font:14px/1.7 system-ui,sans-serif}
+header{position:sticky;top:0;background:#faf9f5f7;z-index:4;border-bottom:1px solid #dedfd9;display:flex;justify-content:space-between;padding:9px 4vw;align-items:center}
+button,.issue{font:inherit;cursor:pointer;color:#195c60;background:none;border:1px solid #bdcdca;border-radius:6px;padding:6px 10px}
+button:hover,.issue:hover{background:#e5eeeb}a,summary{color:#126466;text-underline-offset:4px;cursor:pointer}
+main{width:min(680px,85vw);margin:auto}h1{font-size:clamp(27px,5vw,42px);letter-spacing:.05em;margin:9px 0;line-height:1.4;font-weight:500}
+h2{font-size:1.45em;font-weight:600;line-height:1.6;margin:12px 0 26px}
+small{color:#a34b32;letter-spacing:.09em;font-size:12px}
+section,footer,.intro{padding:50px 0;border-bottom:1px solid #c9d1cc;scroll-margin-top:54px}
+nav a{display:block;padding:7px 0;text-decoration:none}
+.block{position:relative;scroll-margin-top:90px;margin:1.15em 0}
+.add{position:absolute;right:-32px;top:0;border:none;font:18px/1.6 system-ui;color:#72928f;padding:3px 5px}
+.marked{box-shadow:-3px 0 #db9835;padding-left:10px}
+::highlight(notes){background:#ffe5ac}
+.block:target{background:#e5eeeb}p{margin:0}math{font-family:"Latin Modern Math","STIX Two Math",math;font-size:1.1em}
+math[display=block]{display:block math;overflow-x:auto;padding:12px 0;margin:6px 0;text-align:center}
+details{border-left:2px solid #86aaa0;padding-left:15px}
+aside,dialog{padding:22px;background:white;color:#193638;border:1px solid #d7e1da;max-height:88dvh;overflow:auto}
+aside{position:fixed;top:60px;right:0;width:min(390px,100%);z-index:5;box-shadow:0 6px 26px #16333015}
+dialog{width:min(450px,95vw);border-radius:10px}dialog::backdrop{background:#17353655}
+textarea,select{display:block;width:100%;margin:10px 0;font:16px system-ui;padding:8px}
+article{padding:16px 0;border-top:1px solid #ddd;overflow-wrap:anywhere}blockquote{margin:10px 0;padding:10px;background:#f6f4ee;white-space:pre-wrap}
+.issue{display:inline-block;text-decoration:none}#sel{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#154e51;color:white;z-index:6;font:15px system-ui;padding:12px}
+@media(max-width:600px){body{font-size:16px}main{width:auto;margin:0 34px 0 18px}h2{font-size:20px}math[display=block]{font-size:1em}.intro,section{padding:30px 0}}
+@page{size:A5;margin:15mm 15mm 13mm}
+@media print{header,.intro,footer,aside,dialog,button,.add,#sel{display:none!important}body{background:white;font-size:10.2pt;line-height:1.78}main{width:auto;margin:0}section{padding:0;break-before:page;border:none}section:first-of-type{break-before:auto}h2{margin:6px 0 15px}.block{margin:.85em 0}math[display=block]{overflow:visible;padding:5px 0}small{font-size:9pt}a{color:inherit;text-decoration:none}.marked{padding:0;box-shadow:none}summary{font-size:9pt}}
+</style>
+<header><button id="toc">目次</button><span>テンソル幾何入門　I</span><button id="notes">注釈</button></header>
+<main><div class="intro" id="top"><small>試読版　 /　 @@REV</small>
+<h1>テンソルの変換可能性から<br>距離空間へ</h1>
+<p>第1・5・6章から二節ずつ。本文を選択するか、段落の右の「＋」で式を含む段落に注釈を付けられます。</p>
+<nav>@@TOC</nav></div>@@BODY
+<footer>参照文献　<a href="https://arxiv.org/abs/1709.07851">Christandl・Vrana・Zuiddam, Universal points in the asymptotic spectrum of tensors</a> ／ <a href="https://github.com/openai/math/tree/main/preprints/Euclidean-geometry-in-the-asymptotic-spectrum-of-tensors-November-24-2026">OpenAI, Euclidean geometry in the asymptotic spectrum of tensors, §2</a></footer></main>
+<aside hidden><button id="close">閉じる</button><h3>読書ノート</h3>
+<p id="status">このブラウザに保存します。GitHubには下書きを開いて投稿したものだけが届きます。</p>
+<button id="export">書き出す</button> <button id="import">読み込む</button><input type="file" accept=".json" hidden><div id="list"></div></aside>
+<button id="sel" hidden>選択に注釈</button>
+<dialog><form><b>注釈を付ける</b><blockquote></blockquote><select aria-label="種類"><option>質問</option><option>要検証</option><option>加筆</option><option>表現</option><option>お気に入り</option></select>
+<textarea maxlength="500" rows="4" placeholder="気づいたこと、疑問など"></textarea>
+<button type="button" id="cancel">戻る</button> <button>保存</button></form></dialog>
+<script>
+const $=s=>document.querySelector(s), key='tensor.review.1', panel=$('aside'), box=$('dialog'), rev='@@REV'
+let data=[],selected,draft
+function warn(){$('#status').textContent='端末に保存できません。閉じる前に書き出してください。'}
+try{data=JSON.parse(localStorage.getItem(key)||'[]');const id=localStorage.getItem(key+'.position');if(id&&!location.hash)document.getElementById(id)?.scrollIntoView()}catch{warn()}
+addEventListener('pagehide',()=>{try{const b=[...document.querySelectorAll('.block')].find(x=>x.getBoundingClientRect().bottom>65);localStorage.setItem(key+'.position',scrollY<120?'top':b?.id||'end')}catch{}})
+const clean=b=>{let c=b.querySelector('.copy').cloneNode(true);c.querySelectorAll('math').forEach(m=>m.replaceWith('$'+m.querySelector('annotation').textContent+'$'));return c.textContent.trim()}
+function edit(d){draft=d;$('blockquote').textContent=d.quote;$('select').value=d.kind;$('textarea').value=d.note;box.showModal()}
+function start(b,q){edit({id:Date.now(),rev,anchor:b.id,quote:q||clean(b),kind:'質問',note:'',done:false})}
+document.querySelectorAll('.add').forEach(x=>x.onclick=()=>start(x.parentElement))
+document.onselectionchange=()=>{
+ const s=getSelection(), b=s.anchorNode?.parentElement?.closest('.copy')
+ const ok=b&&s.toString().trim()&&b.contains(s.focusNode)&&!box.open
+ $('#sel').hidden=!ok
+ if(ok)selected=[b.parentElement,s.getRangeAt(0).cloneContents().querySelector('math,mi,mo,mn')||s.anchorNode.parentElement.closest('math')?null:s.toString().trim()]
+}
+$('#sel').onpointerdown=e=>e.preventDefault()
+$('#sel').onclick=()=>{start(...selected);getSelection().removeAllRanges()}
+$('#cancel').onclick=()=>box.close()
+$('form').onsubmit=e=>{e.preventDefault();data=[{...draft,note:$('textarea').value,kind:$('select').value},...data.filter(x=>x.id!==draft.id)];box.close();save();panel.hidden=false}
+function save(){try{localStorage.setItem(key,JSON.stringify(data))}catch{warn()} render()}
+function render(){
+ $('#notes').textContent='注釈 '+data.filter(x=>!x.done).length
+ $('#list').replaceChildren()
+ document.querySelectorAll('.marked').forEach(x=>x.classList.remove('marked'))
+ const marks=[]
+ for(let d of data){
+ const b=document.getElementById(d.anchor),a=document.createElement('article')
+ if(b&&!d.done){b.classList.add('marked');let w=document.createTreeWalker(b.querySelector('.copy'),NodeFilter.SHOW_TEXT),n
+ while(n=w.nextNode()){let i=n.data.indexOf(d.quote);if(i>=0&&!n.parentElement.closest('math')){let r=new Range();r.setStart(n,i);r.setEnd(n,i+d.quote.length);marks.push(r);break}}}
+ function put(tag,t,fn){let el=document.createElement(tag);el.textContent=t;if(fn)el.onclick=fn;a.append(el);return el}
+ put('b',(d.done?'済　':'')+d.kind+'　'+d.anchor+(rev===d.rev?'':'　旧版'))
+ put('blockquote',d.quote);put('div',d.note).style.whiteSpace='pre-wrap'
+ if(b)put('button','本文へ',()=>{panel.hidden=true;b.querySelector('details')?.setAttribute('open','');b.scrollIntoView()})
+ put('button','編集',()=>edit(d));put('button',d.done?'再開':'解決',()=>{d.done=!d.done;save()})
+ put('button','削除',()=>{if(confirm('注釈を削除しますか？')){data=data.filter(x=>x!==d);save()}})
+ const link=put('a','GitHubで下書きを開く ↗');link.className='issue';link.target='_blank';link.rel='noopener'
+ link.href='https://github.com/KyosukeHigashida/tensor_geometry_for_human/issues/new?'+new URLSearchParams({title:'【'+d.kind+'】'+d.anchor,body:'sample.md / '+d.rev+' / @'+d.anchor+'\n\n> '+d.quote.replaceAll('\n','\n> ')+'\n\n'+d.note})
+ $('#list').append(a)
+ }
+ if(window.CSS?.highlights&&window.Highlight)CSS.highlights.set('notes',new Highlight(...marks))
+}
+$('#toc').onclick=()=>{panel.hidden=true;scrollTo(0,0)}
+$('#notes').onclick=()=>panel.hidden=!panel.hidden
+$('#close').onclick=()=>panel.hidden=true
+$('#export').onclick=()=>{let a=document.createElement('a');a.download='tensor-notes.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+$('#import').onclick=()=>$('input').click()
+$('input').onchange=async e=>{try{let arr=JSON.parse(await e.target.files[0].text());if(!Array.isArray(arr)||!arr.every(d=>Number.isSafeInteger(d.id)&&/^[a-z]+$/.test(d.anchor)&&document.getElementById(d.anchor)?.matches('.block')&&['note','quote','rev','kind'].every(k=>typeof d[k]==='string')))throw Error();data=[...data,...arr.filter(d=>!data.some(x=>x.id===d.id))];save()}catch{alert('注釈ファイルを確認してください。')}e.target.value=''}
+render()
+</script></html>
